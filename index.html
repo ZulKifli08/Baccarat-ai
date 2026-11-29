@@ -1,0 +1,126 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Baccarat AI"><meta name="theme-color" content="#08080a">
+<link rel="manifest" href="manifest.json">
+<title>Baccarat AI</title>
+<style>
+:root{--bg:#08080a;--card:#121216;--line:#2a2a31;--gold:#d4af37;--txt:#f1ece0;--mut:#8f8a7b;--B:#e5393f;--P:#3a82f7;--T:#1fa35a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#08080a;color:var(--txt);font:15px/1.4 -apple-system,system-ui,sans-serif;overscroll-behavior:none}
+body{background:radial-gradient(120% 50% at 50% 0,#10331f 0,#08080a 70%) no-repeat #08080a}
+#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{padding:12px 16px 6px;font:600 22px Georgia,"Times New Roman",serif;color:var(--gold);letter-spacing:.06em;text-align:center}
+main{flex:1;overflow:auto;padding:0 14px 18px;-webkit-overflow-scrolling:touch}
+nav{display:flex;background:#0c0c0f;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:11px 0 9px;font-size:12px}
+nav button.on{color:var(--gold)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+h3{margin:0 0 8px;font:600 16px Georgia,serif;color:var(--gold)}
+.road{display:grid;grid-template-rows:repeat(6,24px);overflow-x:auto;background:#0a0a0c;border:1px solid #3a3320;border-radius:10px;padding:4px}
+.dot{width:20px;height:20px;border-radius:50%;border:3px solid;margin:2px;position:relative}
+.dot.B{border-color:var(--B)}.dot.P{border-color:var(--P)}
+.dot.t::after{content:"";position:absolute;left:-3px;top:5px;width:20px;height:3px;background:var(--T);transform:rotate(-45deg)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button.h{border:0;border-radius:14px;padding:18px 0;font:600 17px Georgia,serif;color:#fff}
+button.h.B{background:linear-gradient(#c2282e,#8e1a1f)}button.h.P{background:linear-gradient(#2b64c4,#1b4390)}button.h.T{background:linear-gradient(#168a4b,#0e5c32)}
+button.s{background:#1b1b21;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px 6px;font-size:14px}
+button.s.on{border-color:var(--gold);color:var(--gold)}
+input{width:100%;background:#0a0a0c;border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px;font-size:16px}
+.k{color:var(--mut);font-size:12px}.big{font:600 26px Georgia,serif}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;border:1px solid var(--line);margin:2px 4px 2px 0;font-size:13px}
+.B{color:var(--B)}.P{color:var(--P)}.T{color:var(--T)}.g{color:var(--gold)}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line);font-size:14px}td:first-child,th:first-child{text-align:left}
+</style></head><body><div id="app"><header>BACCARAT AI</header><main id="m"></main>
+<nav><button data-t="table">Table</button><button data-t="ai">Analysis</button><button data-t="scan">Scan</button><button data-t="hist">History</button><button data-t="bank">Bankroll</button></nav></div>
+<script>
+(()=>{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#08080a';x.fillRect(0,0,180,180);x.strokeStyle='#d4af37';x.lineWidth=12;x.beginPath();x.arc(90,90,60,0,7);x.stroke();x.fillStyle='#be2830';x.beginPath();x.arc(90,90,40,0,7);x.fill();const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL();document.head.appendChild(l)})();
+const $=s=>document.querySelector(s),H=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;try{S=JSON.parse(localStorage.getItem('bacai'))}catch(e){}
+S=S||{shoe:[],hist:[],bank:{start:1000,cur:1000,unit:25,log:[]}};
+const save=()=>{try{localStorage.setItem('bacai',JSON.stringify(S))}catch(e){}};
+const N={B:'Banker',P:'Player',T:'Tie'},money=x=>(x<0?'-':'')+'$'+Math.abs(x).toFixed(2);
+let tab='table',bet={side:'',amt:0},scanRes=null;
+
+function add(r){const b=S.bank;
+ if(bet.side){const a=bet.amt||b.unit;let d=0;
+  if(r==='T')d=bet.side==='T'?a*8:0;else if(bet.side===r)d=r==='B'?a*.95:a;else d=-a;
+  b.cur=+(b.cur+d).toFixed(2);b.log.push({n:S.shoe.length+1,s:bet.side,a,r,d:+d.toFixed(2),c:b.cur})}
+ S.shoe.push(r);save();render()}
+function undo(){if(!S.shoe.length)return;const l=S.bank.log[S.bank.log.length-1];
+ if(l&&l.n===S.shoe.length){S.bank.cur=+(S.bank.cur-l.d).toFixed(2);S.bank.log.pop()}
+ S.shoe.pop();save();render()}
+function road(sh){const cells=[];let L=-1,col=0,row=0,last=null,mx=0;
+ for(const r of sh){if(r==='T'){const c=cells[cells.length-1];if(c)c.t=1;continue}
+  if(r===last){if(row<5&&!cells.some(c=>c.x===col&&c.y===row+1))row++;else col++}
+  else{L++;col=L;row=0;last=r}
+  cells.push({r,x:col,y:row});mx=Math.max(mx,col)}
+ return{cells,mx}}
+function roadHTML(sh,id){const{cells,mx}=road(sh);
+ return `<div class="road" ${id?'id="rd"':''} style="grid-template-columns:repeat(${Math.max(mx+2,14)},24px)">`+
+ cells.map(c=>`<div class="dot ${c.r} ${c.t?'t':''}" style="grid-column:${c.x+1};grid-row:${c.y+1}"></div>`).join('')+'</div>'}
+function stats(sh){const c={B:0,P:0,T:0};sh.forEach(r=>c[r]++);
+ const bp=sh.filter(r=>r!=='T'),m=bp.length;let runs=m?1:0,st=[],cur=0;
+ bp.forEach((r,i)=>{if(i&&r!==bp[i-1]){runs++;st.push(cur);cur=0}cur++});if(cur)st.push(cur);
+ const p=.5069,zB=m?(c.B/m-p)/Math.sqrt(p*(1-p)/m):0,x=2*c.B*c.P;
+ const mu=m?1+x/m:0,sd=m>2&&x>0?Math.sqrt(x*(x-m)/(m*m*(m-1))):0,zR=sd?(runs-mu)/sd:0;
+ return{c,m,runs,mu,zB,zR,max:Math.max(0,...st),cur:st[st.length-1]||0,side:bp[bp.length-1]}}
+
+const V={
+table(){const s=stats(S.shoe),a=bet.side;
+ return `<div class="card">${roadHTML(S.shoe,1)}<div class="k" style="margin-top:6px">Big Road · ${S.shoe.length} hands · <span class="B">B ${s.c.B}</span> <span class="P">P ${s.c.P}</span> <span class="T">T ${s.c.T}</span></div></div>
+ <div class="card"><div class="k">Optional bet on next hand (unit ${money(S.bank.unit)})</div>
+ <div class="row" style="margin:8px 0">${['','B','P','T'].map(x=>`<button class="s ${a===x?'on':''}" onclick="bet.side='${x}';render()">${x?N[x]:'No bet'}</button>`).join('')}</div>
+ ${a?`<input type="number" inputmode="decimal" placeholder="Amount (default ${S.bank.unit})" value="${bet.amt||''}" onchange="bet.amt=+this.value">`:''}</div>
+ <div class="row"><button class="h B" onclick="add('B')">Banker</button><button class="h P" onclick="add('P')">Player</button><button class="h T" onclick="add('T')">Tie</button></div>
+ <div class="row" style="margin-top:10px"><button class="s" onclick="undo()">Undo</button><button class="s" onclick="saveShoe()">Save shoe</button><button class="s" onclick="newShoe()">New shoe</button></div>`},
+ai(){const s=stats(S.shoe);if(s.m<10)return `<div class="card"><h3>Analysis</h3>Record at least 10 Banker or Player hands to run the analysis. You have ${s.m}.</div>`+odds();
+ const sig=Math.abs(s.zB)>2,rs=Math.abs(s.zR)>2,tr=s.zR<-1?'streaky':s.zR>1?'choppy':'typical';
+ return `<div class="card"><h3>Shoe read</h3>
+ <span class="pill B">Banker ${(100*s.c.B/s.m).toFixed(1)}%</span><span class="pill P">Player ${(100*s.c.P/s.m).toFixed(1)}%</span><span class="pill T">Ties ${(100*s.c.T/S.shoe.length).toFixed(1)}%</span>
+ <table style="margin-top:8px"><tr><td>Current streak</td><td class="${s.side}">${s.cur} ${N[s.side]}</td></tr><tr><td>Longest streak</td><td>${s.max}</td></tr>
+ <tr><td>Runs (actual / expected)</td><td>${s.runs} / ${s.mu.toFixed(1)}</td></tr><tr><td>Banker share z-score</td><td>${s.zB.toFixed(2)}</td></tr><tr><td>Runs z-score</td><td>${s.zR.toFixed(2)}</td></tr></table></div>
+ <div class="card"><h3>What the numbers say</h3>This shoe looks <b>${tr}</b>. ${sig||rs?'One test is outside the normal range, which happens by chance in about 1 shoe in 20 on each test.':'Both tests sit inside the normal range for a random shoe.'}<br><br>
+ <span class="g">Next hand:</span> each hand is close to independent of earlier ones. Streaks, chops and dragons do not change the odds below, so no pattern can create an edge.</div>`+odds()},
+scan(){return `<div class="card"><h3>Screenshot recognition</h3><div class="k">Upload a screenshot of a Big Road (red = Banker, blue = Player). Ties and dragon tails are not detected, so check the preview before importing.</div>
+ <input type="file" accept="image/*" style="margin-top:10px" onchange="doScan(this.files[0])"></div>
+ ${scanRes?`<div class="card"><h3>Detected ${scanRes.cols.length} columns</h3>${scanRes.cols.length?scanRes.cols.map(c=>`<span class="pill ${c.k}">${c.k}×${c.n}</span>`).join(''):'No red or blue circles found. Crop closer to the road and try again.'}
+ ${scanRes.cols.length?`<div class="row" style="margin-top:10px"><button class="s" onclick="useScan(0)">Replace shoe</button><button class="s" onclick="useScan(1)">Append to shoe</button></div>`:''}</div>`:''}`},
+hist(){return `<div class="card"><h3>Saved shoes</h3>${S.hist.length?'':'<div class="k">Nothing saved yet. Tap Save shoe on the Table tab.</div>'}
+ ${S.hist.map((h,i)=>{const s=stats(h.shoe);return `<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${H(h.name)}</b><div class="k">${h.shoe.length} hands · B ${s.c.B} P ${s.c.P} T ${s.c.T}</div>
+ <div class="row" style="margin-top:6px"><button class="s" onclick="loadShoe(${i})">Open</button><button class="s" onclick="S.hist.splice(${i},1);save();render()">Delete</button></div></div>`}).join('')}</div>`},
+bank(){const b=S.bank,pl=b.cur-b.start,stop=b.start*.8,goal=b.start*1.2;
+ const pts=[b.start,...b.log.map(l=>l.c)],mn=Math.min(...pts),mxv=Math.max(...pts),r=mxv-mn||1;
+ const sp=pts.length>1?`<svg viewBox="0 0 300 70" style="width:100%"><polyline fill="none" stroke="#d4af37" stroke-width="2" points="${pts.map((v,i)=>(i*300/(pts.length-1)).toFixed(1)+','+(65-(v-mn)/r*60).toFixed(1)).join(' ')}"/></svg>`:'';
+ return `<div class="card"><div class="k">Balance</div><div class="big ${pl<0?'B':pl>0?'T':''}">${money(b.cur)}</div><div class="k">${pl>=0?'Up':'Down'} ${money(Math.abs(pl))} since start</div>${sp}
+ ${b.cur<=stop?'<div class="B">Stop-loss reached (20% below start). Walk away.</div>':b.cur>=goal?'<div class="T">Target reached (20% above start). Consider cashing out.</div>':''}</div>
+ <div class="card"><h3>Limits</h3><div class="row"><div><div class="k">Starting bankroll</div><input type="number" inputmode="decimal" value="${b.start}" onchange="S.bank.start=+this.value;save();render()"></div>
+ <div><div class="k">Unit bet</div><input type="number" inputmode="decimal" value="${b.unit}" onchange="S.bank.unit=+this.value;save();render()"></div></div>
+ <div class="k" style="margin-top:8px">Suggested unit: ${money(b.start*.01)} to ${money(b.start*.02)} (1% to 2%). Stop-loss ${money(stop)} · target ${money(goal)}</div>
+ <div class="row" style="margin-top:10px"><button class="s" onclick="if(confirm('Reset balance and bet log?')){S.bank.cur=S.bank.start;S.bank.log=[];save();render()}">Reset balance</button></div></div>
+ <div class="card"><h3>Recent bets</h3>${b.log.slice(-8).reverse().map(l=>`<div class="k"><span class="${l.s}">${N[l.s]}</span> ${money(l.a)} → ${N[l.r]} · ${money(l.d)}</div>`).join('')||'<div class="k">No bets logged. Pick a side on the Table tab before recording a hand.</div>'}</div>`}};
+function odds(){return `<div class="card"><h3>Fixed odds</h3><table><tr><th>Bet</th><th>Win</th><th>House edge</th></tr><tr><td class="B">Banker (5% commission)</td><td>45.86%</td><td>1.06%</td></tr><tr><td class="P">Player</td><td>44.62%</td><td>1.24%</td></tr><tr><td class="T">Tie (8 to 1)</td><td>9.52%</td><td>14.36%</td></tr></table></div>`}
+function newShoe(){if(!S.shoe.length||confirm('Start a new shoe? Unsaved hands are cleared.')){S.shoe=[];save();render()}}
+function saveShoe(){if(!S.shoe.length)return;const n=prompt('Name this shoe',new Date().toLocaleString());if(n){S.hist.unshift({name:n,shoe:[...S.shoe]});save();tab='hist';render()}}
+function loadShoe(i){S.shoe=[...S.hist[i].shoe];save();tab='table';render()}
+function useScan(app){const seq=[];scanRes.cols.forEach(c=>{for(let i=0;i<c.n;i++)seq.push(c.k)});S.shoe=app?[...S.shoe,...seq]:seq;save();scanRes=null;tab='table';render()}
+async function doScan(f){if(!f)return;const im=await createImageBitmap(f),sc=Math.min(1,700/im.width),w=im.width*sc|0,h=im.height*sc|0;
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.drawImage(im,0,0,w,h);
+ const d=x.getImageData(0,0,w,h).data,mk=new Uint8Array(w*h),seen=new Uint8Array(w*h);
+ for(let i=0;i<w*h;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2];if(r>170&&g<100&&b<100)mk[i]=1;else if(b>170&&b-r>100&&g<170)mk[i]=2}
+ let bl=[];
+ for(let s=0;s<w*h;s++){if(!mk[s]||seen[s])continue;const k=mk[s],st=[s];seen[s]=1;let n=0,sx=0,sy=0,x0=w,x1=0,y0=h,y1=0;
+  while(st.length){const p=st.pop(),px=p%w,py=p/w|0;n++;sx+=px;sy+=py;x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py);
+   for(const q of[p-1,p+1,p-w,p+w])if(q>=0&&q<w*h&&!seen[q]&&mk[q]===k){seen[q]=1;st.push(q)}}
+  const bw=x1-x0+1,bh=y1-y0+1;if(n>25&&bw>6&&bh>6&&bw/bh<1.4&&bh/bw<1.4)bl.push({k:k===1?'B':'P',x:sx/n,y:sy/n,d:(bw+bh)/2})}
+ if(bl.length){const ds=bl.map(b=>b.d).sort((a,b)=>a-b),md=ds[ds.length>>1];bl=bl.filter(b=>b.d>md*.6&&b.d<md*1.6);bl.sort((a,b)=>a.x-b.x);
+  const cols=[];let px=-1e9,cur=null;
+  for(const b of bl){if(b.x-px>md*.6){cur={k:b.k,n:0,v:{B:0,P:0}};cols.push(cur)}cur.v[b.k]++;cur.n++;px=b.x}
+  cols.forEach(c=>c.k=c.v.B>=c.v.P?'B':'P');scanRes={cols}}else scanRes={cols:[]};
+ render()}
+function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+ $('#m').innerHTML=V[tab]();const r=$('#rd');if(r)r.scrollLeft=1e5}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+render();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
