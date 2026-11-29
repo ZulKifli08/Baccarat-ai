@@ -1,0 +1,14 @@
+(function(){
+const EXP={B:45.9,P:44.6,T:9.5},NM={B:'Banker',P:'Player',T:'Tie'},COL={B:'var(--B)',P:'var(--P)',T:'var(--T)'};
+function cnt(a){const c={B:0,P:0,T:0};a.forEach(r=>c[r]++);return c}
+function bar(k,n,t){const p=t?100*n/t:0;
+ return '<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span class="'+k+'">'+NM[k]+'</span><span><b>'+p.toFixed(1)+'%</b> <span class="k">'+n+' hands · normal '+EXP[k]+'%</span></span></div>'+
+ '<div style="height:8px;background:#0a0a0c;border-radius:4px;overflow:hidden;margin-top:4px"><div style="height:100%;width:'+p.toFixed(1)+'%;background:'+COL[k]+'"></div></div></div>'}
+function card(){const sh=S.shoe,t=sh.length;
+ if(!t)return '<div class="card"><h3>Hand percentages</h3><div class="k">No hands yet. Tap Banker, Player or Tie to start.</div></div>';
+ const c=cnt(sh),l=sh.slice(-20),c2=cnt(l),pc=n=>(100*n/l.length).toFixed(1);
+ return '<div class="card"><h3>Hand percentages</h3><div class="k">'+t+' hands in this shoe</div>'+bar('B',c.B,t)+bar('P',c.P,t)+bar('T',c.T,t)+
+ '<div style="margin-top:6px"><span class="g">Last '+l.length+' hands:</span> <span class="B">B '+pc(c2.B)+'%</span> · <span class="P">P '+pc(c2.P)+'%</span> · <span class="T">T '+pc(c2.T)+'%</span></div>'+
+ '<div class="k" style="margin-top:8px">These describe hands already played. They do not change the odds of the next hand. Small shoes swing a lot, so a gap from normal is common.</div></div>'}
+const o=V.table;V.table=function(){return o()+card()};
+})();
