@@ -9,23 +9,26 @@ function read(a){const s=runs(a),n=s.length;if(n<4)return null;
  if(p[0]===p[1]&&p[1]===p[2]&&p[0]>=2&&cur<=p[0])return{pat:p[0]+'-'+p[0]+' pattern',side:cur<p[0]?last:opp};
  if(p[0]===p[2]&&p[0]!==p[1]&&cur<=p[1])return{pat:p[0]+'-'+p[1]+' rhythm',side:cur<p[1]?last:opp};
  return null}
+function sig(a){const r=read(a);if(r)return{t:'P',pat:r.pat,side:r.side};
+ const b=a.slice(-6).filter(x=>x==='B').length;
+ return{t:'R',pat:'Random board, no pattern',side:b>3?'B':b<3?'P':a[a.length-1]}}
 function card(){const a=S.shoe.filter(r=>r!=='T');
- if(a.length<6)return '<div class="card"><h3>Pattern signal</h3><div class="big g">WAIT</div>Enter at least 6 Banker or Player hands.</div>';
- const r=read(a);let w=0,l=0,hist=[];
- for(let i=5;i<a.length;i++){const q=read(a.slice(0,i));if(!q)continue;const ok=q.side===a[i];ok?w++:l++;hist.push(ok)}
- const lq=read(a.slice(0,-1)),broke=lq&&lq.side!==a[a.length-1];
- const miss2=hist.length>=2&&!hist[hist.length-1]&&!hist[hist.length-2];
+ if(a.length<6)return '<div class="card"><h3>Signal</h3><div class="big g">WAIT</div>Enter at least 6 Banker or Player hands.</div>';
+ const q=sig(a),H=[];
+ for(let i=6;i<a.length;i++){const x=sig(a.slice(0,i));H.push({t:x.t,ok:x.side===a[i]})}
+ const tot=H.length,l=H.filter(h=>!h.ok).length,risk=Math.round(100*(l+10)/(tot+20));
+ const st=t=>{const z=H.filter(h=>h.t===t),w=z.filter(h=>h.ok).length;return z.length?w+' of '+z.length+' ('+Math.round(100*w/z.length)+'%)':'none yet'};
+ const miss2=H.length>=2&&!H[H.length-1].ok&&!H[H.length-2].ok;
  const dots=a.slice(-12).map(x=>'<span class="'+x+'">●</span>').join(' ');
- const tot=w+l,fr=tot?Math.round(100*l/tot):0,hh=hist.slice(-10).map(x=>x?'✓':'✗').join(' ');
- let st;
- if(miss2)st='<div class="big B">STOP</div>The last 2 signals both missed. Stop for this shoe and keep your bankroll.';
- else if(broke)st='<div class="big g">WAIT</div>The pattern just broke. Wait for a new one before doing anything.';
- else if(r)st='<div class="big T">FOLLOW <span class="'+r.side+'">'+NM[r.side].toUpperCase()+'</span></div>Pattern: <b>'+r.pat+'</b><br><span class="k">It can change direction on any hand. If the next hand goes against it, the signal ends.</span>';
- else st='<div class="big g">WAIT</div>No good pattern right now. Sit this hand out.';
- return '<div class="card"><h3>Pattern signal</h3>'+st+
+ const hh=H.slice(-10).map(h=>h.ok?'✓':'✗').join(' ');
+ let m;
+ if(miss2)m='<div class="big B">STOP</div>The last 2 signals both missed. Stop for this shoe and keep your bankroll.';
+ else if(q.t==='P')m='<div class="big T">FOLLOW <span class="'+q.side+'">'+NM[q.side].toUpperCase()+'</span></div>Pattern: <b>'+q.pat+'</b>';
+ else m='<div class="big g">LEAN <span class="'+q.side+'">'+NM[q.side].toUpperCase()+'</span></div>Random board, no pattern. Low confidence, half a unit at most ('+money(S.bank.unit/2)+').';
+ return '<div class="card"><h3>Signal</h3>'+m+
+ '<div style="margin:12px 0 4px"><span class="k">Change risk (chance it goes the other way)</span><div class="big '+(risk>=50?'B':'T')+'">'+risk+'%</div></div>'+
+ '<div class="k">Real odds: about 50% on every hand, however long the pattern has run. On this shoe, '+l+' of '+tot+' signals failed'+(tot<20?', too few to trust yet':'')+'.</div>'+
  '<div class="k" style="margin-top:10px">Last hands</div><div style="font-size:18px">'+dots+'</div>'+
- '<div style="margin-top:8px"><span class="g">Break risk on this shoe:</span> '+(tot?'signals failed '+l+' of '+tot+' ('+fr+'%). Last results: '+hh:'no signals yet')+'.<br>'+
- (tot<30?'Too few signals to trust the number yet.':'')+'</div>'+
- '<div class="k" style="margin-top:8px">A pattern helps you decide when to wait. It is not a reason the next hand will continue it.</div></div>'}
+ '<div style="margin-top:8px"><span class="g">Hit rate on this shoe</span><br>Pattern signals: '+st('P')+'<br>Random-board leans: '+st('R')+'<br>Last results: '+(hh||'none yet')+'</div></div>'}
 const o=V.ai;V.ai=function(){return card()+o()};
 })();
