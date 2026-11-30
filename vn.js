@@ -28,5 +28,6 @@ function card(){const a=S.shoe.filter(r=>r!=='T');
  '<div class="k">'+(tot?'Trên bàn này, '+(tot-hit)+'/'+tot+' tín hiệu sai.':'Chưa có tín hiệu.')+(tot<20?' Quá ít để tin.':'')+' Thực tế mỗi ván gần 50%, cầu dài bao nhiêu cũng vậy.</div>'+
  (rows?'<table style="margin-top:10px"><tr><th>Cầu</th><th>Lần</th><th>Theo đúng</th></tr>'+rows+'</table>':'')+
  '<div class="k" style="margin-top:8px">Cái = Banker · Con = Player · Hòa = Tie. Công cụ đọc cầu, không dự đoán ván sau, và không đổi tỷ lệ thắng thật.</div></div>'}
+ window.vnDet=function(a){const d=det(a);return d&&d.side?{pat:d.e,side:d.side}:null};
 const o=V.ai;V.ai=function(){return card()+o()};
 })();
